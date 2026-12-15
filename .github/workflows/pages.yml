@@ -1,0 +1,51 @@
+name: Publicar Calca Uñas en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Reconstruir la aplicación desde el ZIP original
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s calca-unas-source.zip.b64
+          base64 --decode calca-unas-source.zip.b64 > /tmp/calca-unas.zip
+          mkdir -p _site
+          unzip -q /tmp/calca-unas.zip -d _site
+          test -s _site/index.html
+          test -s _site/manifest.webmanifest
+          test -s _site/sw.js
+          rm -rf _site/.github
+          touch _site/.nojekyll
+
+      - name: Subir artefacto de Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Publicar sitio
+        id: deployment
+        uses: actions/deploy-pages@v4
