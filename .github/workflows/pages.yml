@@ -63,11 +63,19 @@ jobs:
           echo "Aplicación preparada correctamente desde $ZIP:"
           find _site -maxdepth 1 -type f -printf '%f (%s bytes)\\n' | sort
 
+      - name: Definir nombre único del artefacto
+        id: artifact
+        shell: bash
+        run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
       - name: Subir artefacto de Pages
         uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ steps.artifact.outputs.name }}
           path: _site
 
       - name: Publicar sitio
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ steps.artifact.outputs.name }}
