@@ -27,7 +27,15 @@ jobs:
       - name: Preparar la carpeta a publicar
         run: |
           mkdir _site
-          cp index.html _site/
+          # Busca index.html en la raíz o dentro de cualquier carpeta
+          SRC=$(find . -name index.html -not -path './_site/*' -not -path './.git/*' | head -n 1)
+          if [ -z "$SRC" ]; then
+            echo "No se encontró index.html en el repositorio"
+            exit 1
+          fi
+          echo "Publicando carpeta: $(dirname "$SRC")"
+          cp -r "$(dirname "$SRC")"/. _site/
+          rm -rf _site/.git _site/.github
           touch _site/.nojekyll
 
       - name: Configurar Pages
@@ -41,3 +49,4 @@ jobs:
       - name: Publicar
         id: deployment
         uses: actions/deploy-pages@v4
+
