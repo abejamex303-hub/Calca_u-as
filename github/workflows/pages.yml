@@ -1,0 +1,59 @@
+name: Publicar Calca Uñas en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Preparar la carpeta a publicar
+        run: |
+          mkdir _site _unzip
+          # Si hay un .zip en el repo, lo descomprime
+          for Z in $(find . -iname '*.zip' -not -path './.git/*' -not -path './_site/*'); do
+            echo "Descomprimiendo $Z"
+            unzip -q -o "$Z" -d _unzip
+          done
+          # Busca index.html en lo descomprimido o, si no, en el repo
+          SRC=$(find _unzip -name index.html -not -path '*/__MACOSX/*' | head -n 1)
+          if [ -z "$SRC" ]; then
+            SRC=$(find . -name index.html -not -path './_site/*' -not -path './_unzip/*' -not -path './.git/*' | head -n 1)
+          fi
+          if [ -z "$SRC" ]; then
+            echo "No se encontró index.html ni un .zip que lo contenga"
+            exit 1
+          fi
+          echo "Publicando carpeta: $(dirname "$SRC")"
+          cp -r "$(dirname "$SRC")"/. _site/
+          rm -rf _site/.git _site/.github
+          touch _site/.nojekyll
+
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir el sitio
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v4
