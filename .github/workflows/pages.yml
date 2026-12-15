@@ -32,9 +32,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          ZIP="Calca-Unas-mejorada-v1.zip"
+          ZIP="Calca-Unas-con-icono-y-perrito.zip"
           test -s "$ZIP" || {
             echo "::error::No se encontró $ZIP en la raíz del repositorio."
+            echo "Archivos ZIP disponibles:"
+            find . -maxdepth 1 -type f -iname '*.zip' -printf '%f\\n' || true
             exit 1
           }
 
@@ -53,12 +55,13 @@ jobs:
           test -s _site/index.html
           test -s _site/manifest.webmanifest
           test -s _site/sw.js
+          test -s _site/icon.svg
 
           rm -rf _site/.github _site/.git
           touch _site/.nojekyll
 
-          echo "Aplicación preparada correctamente:"
-          find _site -maxdepth 1 -type f -printf '%f (%s bytes)\n' | sort
+          echo "Aplicación preparada correctamente desde $ZIP:"
+          find _site -maxdepth 1 -type f -printf '%f (%s bytes)\\n' | sort
 
       - name: Subir artefacto de Pages
         uses: actions/upload-pages-artifact@v3
